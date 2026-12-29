@@ -21,4 +21,4 @@ USER appuser
 EXPOSE 5000
 
 # Single worker ensures the custom in-memory Hash Table & Singly Linked List stay synchronized.
-CMD ["sh", "-c", "gunicorn app:app --workers 1 --threads 4 --bind 0.0.0.0:${PORT:-5000} --timeout 120"]
+CMD ["gunicorn", "app:app", "-c", "gunicorn.conf.py"]
