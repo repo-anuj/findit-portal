@@ -1,0 +1,313 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block layout_mode %}app{% endblock %}
+{% block title %}Admin Console – FindIt{% endblock %}
+{% block page_heading %}Administrator Console{% endblock %}
+
+{% block content %}
+<div class="flex items-center justify-between flex-wrap gap-3 mb-4">
+  <div>
+    <h1 style="font-size:1.55rem;margin-bottom:2px;">Admin Management Console</h1>
+    <p class="text-muted text-sm mb-0">Manage users, reports, claims, categories, and monitor custom data structure performance.</p>
+  </div>
+  <div class="flex gap-2 flex-wrap">
+    <form method="post" action="{{ url_for('admin_resync_algorithms') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="btn btn-outline btn-sm">{{ icon('refresh', 'icon-sm') }} Rebuild DS from DB</button>
+    </form>
+    <a href="{{ url_for('algorithm_visualizer') }}" class="btn btn-navy btn-sm">{{ icon('cpu', 'icon-sm') }} Open Visualizer</a>
+  </div>
+</div>
+
+<div class="stats-grid">
+  <div class="stat-card">
+    <div>
+      <div class="stat-label">Users</div>
+      <div class="stat-value">{{ stats.users }}</div>
+    </div>
+    <div class="stat-icon tone-violet">{{ icon('users', 'icon-lg') }}</div>
+  </div>
+  <div class="stat-card">
+    <div>
+      <div class="stat-label">Total Reports</div>
+      <div class="stat-value">{{ stats.reports }}</div>
+      <div class="stat-hint">{{ stats.lost }} lost &middot; {{ stats.found }} found</div>
+    </div>
+    <div class="stat-icon tone-blue">{{ icon('file-text', 'icon-lg') }}</div>
+  </div>
+  <div class="stat-card">
+    <div>
+      <div class="stat-label">Pending Claims</div>
+      <div class="stat-value">{{ stats.pending_claims }}</div>
+      <div class="stat-hint">{{ stats.approved_claims }} approved</div>
+    </div>
+    <div class="stat-icon tone-amber">{{ icon('inbox', 'icon-lg') }}</div>
+  </div>
+  <div class="stat-card">
+    <div>
+      <div class="stat-label">Returned Items</div>
+      <div class="stat-value">{{ stats.returned }}</div>
+      <div class="stat-hint">Removed from active list</div>
+    </div>
+    <div class="stat-icon tone-emerald">{{ icon('check-circle', 'icon-lg') }}</div>
+  </div>
+</div>
+
+{# Algorithm Performance Summary #}
+<div class="form-grid mb-4">
+  <div class="card">
+    <div class="card-header">
+      <h3>{{ icon('hash', 'icon-sm') }} Hash Table Telemetry</h3>
+      <span class="badge badge-active badge-mono">{{ ds_metrics.hash_table.algorithm }}</span>
+    </div>
+    <div class="card-body">
+      <div class="viz-metrics mb-0">
+        <div class="viz-metric">
+          <div class="viz-metric-label">Capacity</div>
+          <div class="viz-metric-val">{{ ds_metrics.hash_table.capacity }}</div>
+        </div>
+        <div class="viz-metric">
+          <div class="viz-metric-label">Occupied</div>
+          <div class="viz-metric-val">{{ ds_metrics.hash_table.occupied }}</div>
+        </div>
+        <div class="viz-metric">
+          <div class="viz-metric-label">Load Factor</div>
+          <div class="viz-metric-val">{{ "%.2f"|format(ds_metrics.hash_table.load_factor) }}</div>
+        </div>
+        <div class="viz-metric">
+          <div class="viz-metric-label">Collisions</div>
+          <div class="viz-metric-val">{{ ds_metrics.hash_table.collisions }}</div>
+        </div>
+        <div class="viz-metric">
+          <div class="viz-metric-label">Tombstones</div>
+          <div class="viz-metric-val">{{ ds_metrics.hash_table.deleted_tombstones }}</div>
+        </div>
+        <div class="viz-metric">
+          <div class="viz-metric-label">Avg Probes</div>
+          <div class="viz-metric-val">{{ "%.2f"|format(ds_metrics.hash_table.average_probes) }}</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h3>{{ icon('link', 'icon-sm') }} Singly Linked List Telemetry</h3>
+      <span class="badge badge-found badge-mono">Node(data, next)</span>
+    </div>
+    <div class="card-body">
+      <div class="viz-metrics mb-0">
+        <div class="viz-metric">
+          <div class="viz-metric-label">Active Nodes</div>
+          <div class="viz-metric-val">{{ ds_metrics.linked_list.count }}</div>
+        </div>
+        <div class="viz-metric">
+          <div class="viz-metric-label">HEAD Pointer</div>
+          <div class="viz-metric-val">{{ ds_metrics.linked_list.head or 'NULL' }}</div>
+        </div>
+        <div class="viz-metric">
+          <div class="viz-metric-label">Operations</div>
+          <div class="viz-metric-val">{{ ds_metrics.linked_list.operations_performed }}</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+{# Management Tabs #}
+<div class="tabs-bar">
+  <button type="button" class="tab-btn active" data-tab-target="claims-tab">Claims ({{ claims|length }})</button>
+  <button type="button" class="tab-btn" data-tab-target="reports-tab">Reports ({{ reports|length }})</button>
+  <button type="button" class="tab-btn" data-tab-target="users-tab">Users ({{ users|length }})</button>
+  <button type="button" class="tab-btn" data-tab-target="categories-tab">Categories ({{ categories|length }})</button>
+</div>
+
+<div class="tab-panel active" id="claims-tab">
+  <div class="card">
+    {% if claims %}
+      <div class="table-responsive">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Item</th>
+              <th>Claimant</th>
+              <th>Proof of Ownership</th>
+              <th>Status</th>
+              <th>Review Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for c in claims %}
+              <tr>
+                <td>
+                  <a href="{{ url_for('item_details', report_id=c.report_id) }}" style="font-weight:700;">{{ c.report_id }}</a>
+                  <div class="text-sm">{{ c.item_name }}</div>
+                </td>
+                <td>
+                  <div style="font-weight:600;">{{ c.claimant_name }}</div>
+                  <div class="text-sm text-muted">{{ c.contact_preference }}</div>
+                </td>
+                <td class="text-sm" style="max-width:260px;">{{ c.ownership_description }}</td>
+                <td>
+                  <span class="badge badge-{{ c.status|lower }}">{{ c.status }}</span>
+                  {% if c.admin_remarks %}<div class="text-sm text-muted mt-2">{{ c.admin_remarks }}</div>{% endif %}
+                </td>
+                <td style="min-width:240px;">
+                  {% if c.status == 'PENDING' %}
+                    <form method="post" action="{{ url_for('admin_review_claim', claim_id=c.id) }}" class="flex flex-wrap gap-2">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      <input type="text" name="admin_remarks" class="form-control" style="padding:6px 10px;font-size:0.82rem;" placeholder="Optional remarks...">
+                      <button type="submit" name="decision" value="APPROVED" class="btn btn-success btn-sm">Approve</button>
+                      <button type="submit" name="decision" value="REJECTED" class="btn btn-danger btn-sm">Reject</button>
+                    </form>
+                  {% else %}
+                    <span class="text-muted text-sm">Reviewed</span>
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty-state"><p class="mb-0">No claims submitted yet.</p></div>
+    {% endif %}
+  </div>
+</div>
+
+<div class="tab-panel" id="reports-tab">
+  <div class="card">
+    <div class="table-responsive">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Item</th>
+            <th>Type</th>
+            <th>Reporter</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in reports %}
+            <tr>
+              <td class="font-mono" style="font-weight:700;">{{ r.report_id }}</td>
+              <td>
+                <a href="{{ url_for('item_details', report_id=r.report_id) }}" style="font-weight:600;">{{ r.item_name }}</a>
+                <div class="text-sm text-muted">{{ r.category }} &middot; {{ r.location }}</div>
+              </td>
+              <td><span class="badge {% if r.report_type == 'LOST' %}badge-lost{% else %}badge-found{% endif %}">{{ r.report_type }}</span></td>
+              <td class="text-sm">{{ r.reporter_name }}</td>
+              <td><span class="badge badge-{{ r.status|lower }}">{{ r.status }}</span></td>
+              <td>
+                <div class="flex gap-2">
+                  {% if r.status != 'RETURNED' %}
+                    <form method="post" action="{{ url_for('admin_mark_returned', report_id=r.report_id) }}"
+                          data-confirm-title="Mark Returned"
+                          data-confirm="Mark {{ r.report_id }} as RETURNED and remove it from the active Singly Linked List?">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      <button type="submit" class="btn btn-success btn-sm">Mark Returned</button>
+                    </form>
+                  {% endif %}
+                  <form method="post" action="{{ url_for('remove_report_route', report_id=r.report_id) }}"
+                        data-confirm-title="Remove Report"
+                        data-confirm="Permanently remove report {{ r.report_id }} from SQLite, Hash Table, and Linked List?">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="next" value="admin">
+                    <button type="submit" class="btn btn-danger btn-sm">Remove</button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="tab-panel" id="users-tab">
+  <div class="card">
+    <div class="table-responsive">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Email</th>
+            <th>Role</th>
+            <th>Reports / Claims</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for u in users %}
+            <tr>
+              <td style="font-weight:600;">{{ u.name }}</td>
+              <td class="text-sm">{{ u.email }}</td>
+              <td><span class="badge badge-{{ u.role }}">{{ u.role }}</span></td>
+              <td class="text-sm">{{ u.report_count }} reports &middot; {{ u.claim_count }} claims</td>
+              <td>
+                {% if u.id != current_user.id %}
+                  <div class="flex gap-2">
+                    <form method="post" action="{{ url_for('admin_toggle_role', user_id=u.id) }}">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      <button type="submit" class="btn btn-outline btn-sm">
+                        Make {{ 'Student' if u.role == 'admin' else 'Admin' }}
+                      </button>
+                    </form>
+                    <form method="post" action="{{ url_for('admin_delete_user', user_id=u.id) }}"
+                          data-confirm-title="Delete User"
+                          data-confirm="Delete user '{{ u.name }}' and cascade-remove all their reports and claims?">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                    </form>
+                  </div>
+                {% else %}
+                  <span class="text-muted text-sm">Current session</span>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="tab-panel" id="categories-tab">
+  <div class="card">
+    <div class="card-header">
+      <h3>Manage Item Categories</h3>
+      <form method="post" action="{{ url_for('admin_add_category') }}" class="flex gap-2">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="text" name="category_name" class="form-control" style="padding:7px 12px;width:220px;" placeholder="New category name..." required>
+        <button type="submit" class="btn btn-primary btn-sm">Add Category</button>
+      </form>
+    </div>
+    <div class="table-responsive">
+      <table class="data-table">
+        <thead>
+          <tr><th>ID</th><th>Category Name</th><th>Action</th></tr>
+        </thead>
+        <tbody>
+          {% for cat in categories %}
+            <tr>
+              <td class="font-mono">{{ cat.id }}</td>
+              <td style="font-weight:600;">{{ cat.category_name }}</td>
+              <td>
+                <form method="post" action="{{ url_for('admin_delete_category', category_id=cat.id) }}"
+                      data-confirm-title="Delete Category"
+                      data-confirm="Delete category '{{ cat.category_name }}'?">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                </form>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

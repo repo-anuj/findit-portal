@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block layout_mode %}app{% endblock %}
+{% block title %}Dashboard – FindIt{% endblock %}
+{% block page_heading %}Welcome back, {{ current_user.name.split(' ')[0] }}{% endblock %}
+
+{% block content %}
+<div class="flex items-center justify-between flex-wrap gap-3 mb-4">
+  <div>
+    <h1 style="font-size:1.55rem;margin-bottom:2px;">Student Dashboard</h1>
+    <p class="text-muted text-sm mb-0">Overview of campus lost &amp; found activity and your personal reports.</p>
+  </div>
+  <div class="flex gap-2 flex-wrap">
+    <a href="{{ url_for('report_lost') }}" class="btn btn-danger btn-sm">{{ icon('alert-circle', 'icon-sm') }} Report Lost</a>
+    <a href="{{ url_for('report_found') }}" class="btn btn-success btn-sm">{{ icon('check-circle', 'icon-sm') }} Report Found</a>
+  </div>
+</div>
+
+<div class="stats-grid">
+  <div class="stat-card">
+    <div>
+      <div class="stat-label">Total Reports</div>
+      <div class="stat-value">{{ stats.total }}</div>
+      <div class="stat-hint">All campus listings</div>
+    </div>
+    <div class="stat-icon tone-blue">{{ icon('file-text', 'icon-lg') }}</div>
+  </div>
+  <div class="stat-card">
+    <div>
+      <div class="stat-label">Lost Items</div>
+      <div class="stat-value">{{ stats.lost }}</div>
+      <div class="stat-hint">Currently missing</div>
+    </div>
+    <div class="stat-icon tone-rose">{{ icon('alert-circle', 'icon-lg') }}</div>
+  </div>
+  <div class="stat-card">
+    <div>
+      <div class="stat-label">Found Items</div>
+      <div class="stat-value">{{ stats.found }}</div>
+      <div class="stat-hint">Awaiting owners</div>
+    </div>
+    <div class="stat-icon tone-emerald">{{ icon('check-circle', 'icon-lg') }}</div>
+  </div>
+  <div class="stat-card">
+    <div>
+      <div class="stat-label">Returned Items</div>
+      <div class="stat-value">{{ stats.returned }}</div>
+      <div class="stat-hint">Successfully recovered</div>
+    </div>
+    <div class="stat-icon tone-violet">{{ icon('shield', 'icon-lg') }}</div>
+  </div>
+  <div class="stat-card">
+    <div>
+      <div class="stat-label">My Reports</div>
+      <div class="stat-value">{{ stats.my_reports }}</div>
+      <div class="stat-hint"><a href="{{ url_for('my_reports') }}">Manage reports &rarr;</a></div>
+    </div>
+    <div class="stat-icon tone-blue">{{ icon('package', 'icon-lg') }}</div>
+  </div>
+  <div class="stat-card">
+    <div>
+      <div class="stat-label">Pending Claims</div>
+      <div class="stat-value">{{ stats.pending_claims }}</div>
+      <div class="stat-hint"><a href="{{ url_for('my_claims') }}">Track claims &rarr;</a></div>
+    </div>
+    <div class="stat-icon tone-amber">{{ icon('inbox', 'icon-lg') }}</div>
+  </div>
+</div>
+
+<div class="split-grid">
+  <div>
+    <div class="flex items-center justify-between mb-3">
+      <h2 style="font-size:1.15rem;margin:0;">Recent Active Reports</h2>
+      <a href="{{ url_for('browse') }}" class="text-sm" style="font-weight:600;">View All &rarr;</a>
+    </div>
+    {% if recent_reports %}
+      <div class="items-grid" style="grid-template-columns:repeat(auto-fill,minmax(240px,1fr));">
+        {% for item in recent_reports %}
+          {% include "_item_card.html" %}
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="card empty-state">
+        <div class="empty-icon">{{ icon('inbox', 'icon-lg') }}</div>
+        <h3>No active reports</h3>
+        <p>Submit a lost or found report to see items appear here.</p>
+      </div>
+    {% endif %}
+  </div>
+
+  <div>
+    <div class="card mb-4">
+      <div class="card-header">
+        <h3>{{ icon('bell', 'icon-sm') }} Recent Activity</h3>
+        {% if unread_notifications > 0 %}
+          <span class="badge badge-lost">{{ unread_notifications }} new</span>
+        {% endif %}
+      </div>
+      <div class="card-body" style="padding:0;">
+        {% for note in recent_notifications %}
+          <a href="{{ note.link or '#' }}" class="notif-item {% if not note.is_read %}unread{% endif %}">
+            {{ note.message }}
+            <span class="notif-time">{{ note.created_at }}</span>
+          </a>
+        {% else %}
+          <div class="notif-item text-muted">No recent notifications.</div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <h3>{{ icon('cpu', 'icon-sm') }} Live Algorithm Status</h3>
+      </div>
+      <div class="card-body">
+        <div class="info-item mb-3">
+          <div class="info-item-label">Hash Table (Modulo + Linear Probing)</div>
+          <div class="info-item-val font-mono">
+            {{ ds_metrics.hash_table.occupied }}/{{ ds_metrics.hash_table.capacity }} slots
+            &middot; Load {{ "%.2f"|format(ds_metrics.hash_table.load_factor) }}
+          </div>
+          <div class="text-sm text-muted">Collisions resolved: {{ ds_metrics.hash_table.collisions }}</div>
+        </div>
+        <div class="info-item">
+          <div class="info-item-label">Singly Linked List (Active Reports)</div>
+          <div class="info-item-val font-mono">
+            {{ ds_metrics.linked_list.count }} nodes &middot; HEAD={{ ds_metrics.linked_list.head or 'NULL' }}
+          </div>
+          <div class="text-sm text-muted">Traversed for recent active listings above.</div>
+        </div>
+        {% if is_admin %}
+          <a href="{{ url_for('algorithm_visualizer') }}" class="btn btn-navy btn-sm btn-full mt-3">
+            Open Algorithm Visualizer &rarr;
+          </a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

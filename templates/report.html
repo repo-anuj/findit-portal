@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block layout_mode %}app{% endblock %}
+{% block title %}{% if editing %}Edit {{ report_id }}{% else %}Report {{ report_type|title }} Item{% endif %} – FindIt{% endblock %}
+{% block page_heading %}{% if editing %}Edit Report {{ report_id }}{% elif report_type == 'LOST' %}Report Lost Item{% else %}Report Found Item{% endif %}{% endblock %}
+
+{% block content %}
+<div style="max-width:860px;margin:0 auto;">
+  <div class="card">
+    <div class="card-header">
+      <div class="flex items-center gap-2">
+        <span class="badge {% if report_type == 'LOST' %}badge-lost{% else %}badge-found{% endif %}">{{ report_type }}</span>
+        <h3>{% if editing %}Edit Report {{ report_id }}{% else %}Submit {{ report_type|title }} Item Details{% endif %}</h3>
+      </div>
+      <a href="{{ url_for('my_reports') if editing else url_for('browse') }}" class="btn btn-ghost btn-sm">Cancel</a>
+    </div>
+
+    <div class="card-body">
+      <p class="text-muted text-sm mb-4">
+        {% if editing %}
+          Updates are saved permanently in SQLite and immediately synchronized with the Hash Table and Singly Linked List.
+        {% elif report_type == 'LOST' %}
+          Provide clear details so anyone who finds your item can identify it. On submit, FindIt inserts a unique Report ID into the Hash Table and adds a node to the active Singly Linked List.
+        {% else %}
+          Provide basic public details and keep secret marks inside "Identifying Features" — those remain hidden from the public to prevent fraudulent ownership claims.
+        {% endif %}
+      </p>
+
+      <form method="post" enctype="multipart/form-data" data-loading="Saving report...">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label" for="item_name">Item Name *</label>
+            <input type="text" id="item_name" name="item_name" class="form-control" required minlength="3" maxlength="100"
+                   value="{{ form.get('item_name', '') }}" placeholder="e.g., Black Leather Wallet">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="category">Category *</label>
+            <select id="category" name="category" class="form-control" required>
+              <option value="">Select category...</option>
+              {% for cat in categories %}
+                <option value="{{ cat.category_name }}" {% if form.get('category') == cat.category_name %}selected{% endif %}>
+                  {{ cat.category_name }}
+                </option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="form-group full">
+            <label class="form-label" for="description">Public Description *</label>
+            <textarea id="description" name="description" class="form-control" required minlength="10" maxlength="1000"
+                      placeholder="Describe colour, brand, approximate condition, and context (avoid revealing secret proof details for found items)...">{{ form.get('description', '') }}</textarea>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="location">{{ 'Lost' if report_type == 'LOST' else 'Found' }} Location *</label>
+            <input type="text" id="location" name="location" class="form-control" required minlength="2" maxlength="120"
+                   value="{{ form.get('location', '') }}" placeholder="e.g., Central Library, Block A">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="contact_preference">Contact Preference</label>
+            <select id="contact_preference" name="contact_preference" class="form-control">
+              <option value="Campus Email" {% if form.get('contact_preference') == 'Campus Email' %}selected{% endif %}>Campus Email</option>
+              <option value="In-App Notification" {% if form.get('contact_preference') == 'In-App Notification' %}selected{% endif %}>In-App Notification</option>
+              <option value="Admin Desk Pickup" {% if form.get('contact_preference') == 'Admin Desk Pickup' %}selected{% endif %}>Admin Desk Pickup</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="report_date">{{ 'Lost' if report_type == 'LOST' else 'Found' }} Date *</label>
+            <input type="date" id="report_date" name="report_date" class="form-control" required
+                   value="{{ form.get('report_date', '') }}">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="approximate_time">Approximate Time</label>
+            <input type="time" id="approximate_time" name="approximate_time" class="form-control"
+                   value="{{ form.get('approximate_time', '') }}">
+          </div>
+
+          <div class="form-group full">
+            <label class="form-label" for="identifying_features">
+              Confidential Identifying Features
+              <span class="badge badge-student" style="margin-left:6px;">Hidden Publicly</span>
+            </label>
+            <textarea id="identifying_features" name="identifying_features" class="form-control" maxlength="600" style="min-height:80px;"
+                      placeholder="Serial number digits, scratches, stickers, card contents, lockscreen wallpaper...">{{ form.get('identifying_features', '') }}</textarea>
+            <span class="form-hint">Only you and administrators can view this field for verifying ownership claims.</span>
+          </div>
+
+          <div class="form-group full">
+            <label class="form-label" for="imageInput">Item Photograph (Optional &middot; PNG, JPG, WEBP &middot; Max 5 MB)</label>
+            <input type="file" id="imageInput" name="image" class="form-control" accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp">
+            <img id="imagePreview" class="upload-preview" alt="Selected preview">
+            {% if editing and form.get('image_filename') %}
+              <span class="form-hint">Current photo kept unless you upload a replacement.</span>
+            {% endif %}
+          </div>
+        </div>
+
+        <div class="flex gap-2 justify-between mt-3">
+          <a href="{{ url_for('dashboard') }}" class="btn btn-outline">Back to Dashboard</a>
+          <button type="submit" class="btn {% if report_type == 'LOST' %}btn-danger{% else %}btn-success{% endif %} btn-lg">
+            {% if editing %}Save Changes{% else %}Submit {{ report_type|title }} Report{% endif %}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

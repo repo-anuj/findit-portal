@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: findit-portal
+    runtime: python
+    buildCommand: pip install -r requirements.txt
+    # Single worker keeps in-memory HashTable & SinglyLinkedList consistent across requests.
+    startCommand: gunicorn app:app --workers 1 --threads 4 --bind 0.0.0.0:$PORT --timeout 120
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.3
+      - key: FINDIT_SECRET_KEY
+        generateValue: true
+      - key: FINDIT_DEBUG
+        value: "0"
+      - key: FINDIT_COOKIE_SECURE
+        value: "1"
+      - key: FINDIT_SEED_SAMPLE_DATA
+        value: "1"
+      - key: FINDIT_ADMIN_EMAIL
+        value: admin@findit.edu
+      - key: FINDIT_ADMIN_PASSWORD
+        sync: false

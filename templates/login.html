@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Log In – FindIt{% endblock %}
+
+{% block content %}
+<div class="auth-page">
+  <div class="auth-card">
+    <div class="auth-header">
+      <div class="brand-mark" style="margin:0 auto 14px;width:48px;height:48px;border-radius:14px;">
+        {{ icon('compass', 'icon-lg') }}
+      </div>
+      <h2>Sign in to FindIt</h2>
+      <p class="text-muted text-sm mb-0">Access your dashboard, reports, and ownership claims.</p>
+    </div>
+
+    <form method="post" action="{{ request.full_path }}" data-loading="Signing in...">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="form-group">
+        <label class="form-label" for="email">Campus Email</label>
+        <input type="email" id="email" name="email" class="form-control" value="{{ email }}" placeholder="you@findit.edu" required autofocus>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="password">Password</label>
+        <input type="password" id="password" name="password" class="form-control" placeholder="Enter your password" required>
+      </div>
+      <button type="submit" class="btn btn-primary btn-full btn-lg">Log In</button>
+    </form>
+
+    <p class="text-sm text-muted mt-3 mb-0" style="text-align:center;">
+      New to FindIt? <a href="{{ url_for('register') }}" style="font-weight:600;">Create a student account</a>
+    </p>
+
+    <div class="auth-hint-box">
+      <strong>Demo Accounts (local evaluation):</strong><br>
+      Admin: <code>admin@findit.edu</code> / <code>Admin@12345</code><br>
+      Student: <code>aarav@findit.edu</code> / <code>Student@123</code>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,175 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block layout_mode %}{% if current_user %}app{% else %}public{% endif %}{% endblock %}
+{% block title %}{{ item.report_id }} – {{ item.item_name }} – FindIt{% endblock %}
+{% block page_heading %}Report {{ item.report_id }}{% endblock %}
+
+{% block content %}
+<div class="{% if not current_user %}container section{% endif %}" {% if not current_user %}style="padding-top:32px;padding-bottom:60px;"{% endif %}>
+  <div class="mb-3">
+    <a href="{{ url_for('browse') }}" class="btn btn-ghost btn-sm">&larr; Back to Listings</a>
+  </div>
+
+  <div class="details-grid">
+    <div>
+      <div class="card">
+        <div class="card-body">
+          {% if item.image_filename %}
+            <img src="{{ url_for('static', filename='uploads/' + item.image_filename) }}" alt="{{ item.item_name }}" class="details-image mb-3">
+          {% else %}
+            <div class="details-placeholder mb-3">
+              {{ icon('package', 'icon-xl') }}
+              <span>No photograph uploaded for this report</span>
+            </div>
+          {% endif %}
+
+          <div class="flex items-center justify-between flex-wrap gap-2 mb-3">
+            <div class="flex gap-2">
+              <span class="badge {% if item.report_type == 'LOST' %}badge-lost{% else %}badge-found{% endif %}">{{ item.report_type }}</span>
+              <span class="badge badge-{{ item.status|lower }}">{{ item.status }}</span>
+              <span class="badge badge-student badge-mono">{{ item.report_id }}</span>
+            </div>
+            <span class="text-sm text-muted">{{ claim_count }} claim(s) recorded</span>
+          </div>
+
+          <h1 style="font-size:1.6rem;">{{ item.item_name }}</h1>
+          <p class="text-muted">{{ item.description }}</p>
+
+          <div class="info-list">
+            <div class="info-item">
+              <div class="info-item-label">Category</div>
+              <div class="info-item-val">{{ item.category }}</div>
+            </div>
+            <div class="info-item">
+              <div class="info-item-label">Campus Location</div>
+              <div class="info-item-val">{{ item.location }}</div>
+            </div>
+            <div class="info-item">
+              <div class="info-item-label">Date &amp; Time</div>
+              <div class="info-item-val">{{ item.report_date }}{% if item.approximate_time %} at {{ item.approximate_time }}{% endif %}</div>
+            </div>
+            <div class="info-item">
+              <div class="info-item-label">Reported By</div>
+              <div class="info-item-val">{{ item.reporter_name }}</div>
+            </div>
+          </div>
+
+          {% if can_view_sensitive and item.identifying_features %}
+            <div class="info-item" style="background:#eff6ff;border-color:#bfdbfe;">
+              <div class="info-item-label" style="color:#1e40af;">Confidential Identifying Features (Owner/Admin Only)</div>
+              <div class="info-item-val" style="font-weight:500;">{{ item.identifying_features }}</div>
+            </div>
+            <div class="info-item mt-2">
+              <div class="info-item-label">Contact Preference</div>
+              <div class="info-item-val">{{ item.contact_preference }}</div>
+            </div>
+          {% else %}
+            <div class="privacy-note">
+              <span>{{ icon('lock', 'icon-sm') }}</span>
+              <span>Private identifying features and contact details are hidden publicly to prevent fraudulent ownership claims.</span>
+            </div>
+          {% endif %}
+
+          {% if can_view_sensitive %}
+            <div class="flex flex-wrap gap-2 mt-4">
+              {% if item.status != 'RETURNED' or is_admin %}
+                <a href="{{ url_for('edit_report', report_id=item.report_id) }}" class="btn btn-outline btn-sm">
+                  {{ icon('edit', 'icon-sm') }} Edit Report
+                </a>
+              {% endif %}
+              {% if is_admin and item.status != 'RETURNED' %}
+                <form method="post" action="{{ url_for('admin_mark_returned', report_id=item.report_id) }}"
+                      data-confirm-title="Mark Item Returned"
+                      data-confirm="Mark {{ item.report_id }} as RETURNED and remove it from the active Singly Linked List?">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="btn btn-success btn-sm">{{ icon('check-circle', 'icon-sm') }} Mark Returned</button>
+                </form>
+              {% endif %}
+              <form method="post" action="{{ url_for('remove_report_route', report_id=item.report_id) }}"
+                    data-confirm-title="Delete Report"
+                    data-confirm="Permanently delete {{ item.report_id }} from SQLite, place a tombstone in the Hash Table, and remove it from the Singly Linked List?">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-danger btn-sm">{{ icon('trash', 'icon-sm') }} Delete Report</button>
+              </form>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <div>
+      {# Hash Table Lookup Proof Card #}
+      <div class="card mb-4">
+        <div class="card-header">
+          <h3>{{ icon('hash', 'icon-sm') }} Hash Table Lookup Trace</h3>
+          <span class="badge badge-active badge-mono">O(1) avg</span>
+        </div>
+        <div class="card-body">
+          <p class="text-sm text-muted mb-3">{{ hash_lookup.message }}</p>
+          <div class="info-list" style="margin:0;">
+            <div class="info-item">
+              <div class="info-item-label">Numeric Key</div>
+              <div class="info-item-val font-mono">{{ hash_lookup.key }}</div>
+            </div>
+            <div class="info-item">
+              <div class="info-item-label">Home Hash Index</div>
+              <div class="info-item-val font-mono">{{ hash_lookup.hash_index }}</div>
+            </div>
+            <div class="info-item">
+              <div class="info-item-label">Stored Slot</div>
+              <div class="info-item-val font-mono">{{ hash_lookup.final_index if hash_lookup.final_index is not none else 'N/A' }}</div>
+            </div>
+            <div class="info-item">
+              <div class="info-item-label">Probes Required</div>
+              <div class="info-item-val font-mono">{{ hash_lookup.probes }}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {# Claim Box #}
+      <div class="card">
+        <div class="card-header">
+          <h3>{{ icon('shield', 'icon-sm') }} Ownership Claim</h3>
+        </div>
+        <div class="card-body">
+          {% if item.status in ('RETURNED', 'CLOSED') %}
+            <div class="text-muted text-sm">
+              This item has already been marked as <strong>{{ item.status }}</strong> and is no longer accepting new claims.
+            </div>
+          {% elif not current_user %}
+            <p class="text-sm text-muted">Recognize this item? Log in to submit a verified ownership claim.</p>
+            <a href="{{ url_for('login', next=request.path) }}" class="btn btn-primary btn-full">Log In to Claim This Item</a>
+          {% elif current_user.id == item.user_id %}
+            <p class="text-sm text-muted mb-0">You created this report. When someone submits a claim, you will receive an in-app notification while the administrator verifies ownership.</p>
+          {% elif existing_claim %}
+            <div class="mb-2">
+              <span class="badge badge-{{ existing_claim.status|lower }}">{{ existing_claim.status }}</span>
+            </div>
+            <p class="text-sm mb-2"><strong>Your Claim:</strong> {{ existing_claim.ownership_description }}</p>
+            {% if existing_claim.admin_remarks %}
+              <p class="text-sm text-muted mb-2"><strong>Admin Remarks:</strong> {{ existing_claim.admin_remarks }}</p>
+            {% endif %}
+            <a href="{{ url_for('my_claims') }}" class="btn btn-outline btn-sm">Track in My Claims</a>
+          {% else %}
+            <form method="post" action="{{ url_for('claim_item', report_id=item.report_id) }}" data-loading="Submitting claim...">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <div class="form-group">
+                <label class="form-label" for="ownership_description">Proof of Ownership</label>
+                <textarea id="ownership_description" name="ownership_description" class="form-control" required minlength="12"
+                          placeholder="Describe unique marks, contents, serial number, wallpaper, or hidden features that prove ownership..."></textarea>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="contact_preference">Contact Email / Phone / Preference</label>
+                <input type="text" id="contact_preference" name="contact_preference" class="form-control" required
+                       value="{{ current_user.email }}" placeholder="How should the admin contact you?">
+              </div>
+              <button type="submit" class="btn btn-primary btn-full">Claim This Item</button>
+            </form>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,37 @@
+{% from "_icons.html" import icon %}
+<article class="item-card">
+  <div class="item-media">
+    {% if item.image_filename %}
+      <img src="{{ url_for('static', filename='uploads/' + item.image_filename) }}" alt="{{ item.item_name }}">
+    {% else %}
+      <div class="item-placeholder">
+        {{ icon('package', 'icon-xl') }}
+        <span>{{ item.category }}</span>
+      </div>
+    {% endif %}
+    <div class="item-badge-top">
+      <span class="badge {% if item.report_type == 'LOST' %}badge-lost{% else %}badge-found{% endif %}">
+        {{ item.report_type }}
+      </span>
+      {% if item.status != 'ACTIVE' %}
+        <span class="badge badge-{{ item.status|lower }}">{{ item.status }}</span>
+      {% endif %}
+    </div>
+    <span class="item-id-pill">{{ item.report_id }}</span>
+  </div>
+
+  <div class="item-body">
+    <div class="item-cat">{{ item.category }}</div>
+    <h3 class="item-title">{{ item.item_name }}</h3>
+    <div class="item-meta">
+      <div class="item-meta-row">{{ icon('map-pin', 'icon-sm') }} {{ item.location }}</div>
+      <div class="item-meta-row">{{ icon('calendar', 'icon-sm') }} {{ item.report_date }}</div>
+    </div>
+    <div class="item-footer">
+      <span class="badge badge-{{ item.status|lower }}">{{ item.status }}</span>
+      <a href="{{ url_for('item_details', report_id=item.report_id) }}" class="btn btn-outline btn-sm">
+        View Details {{ icon('arrow-right', 'icon-sm') }}
+      </a>
+    </div>
+  </div>
+</article>

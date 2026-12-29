@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block layout_mode %}{% if current_user %}app{% else %}public{% endif %}{% endblock %}
+{% block title %}Browse Items – FindIt{% endblock %}
+{% block page_heading %}Browse Lost &amp; Found Items{% endblock %}
+
+{% block content %}
+<div class="{% if not current_user %}container section{% endif %}" {% if not current_user %}style="padding-top:36px;padding-bottom:60px;"{% endif %}>
+  <div class="section-header" style="margin-bottom:20px;">
+    <div>
+      <h1 style="font-size:1.6rem;">Browse Campus Listings</h1>
+      <p>Search by Report ID (e.g., <code>FI1001</code>) to use Hash Table lookup, or filter across all items.</p>
+    </div>
+    <div class="flex gap-2">
+      <a href="{{ url_for('report_lost') }}" class="btn btn-danger btn-sm">Report Lost</a>
+      <a href="{{ url_for('report_found') }}" class="btn btn-success btn-sm">Report Found</a>
+    </div>
+  </div>
+
+  <form method="get" action="{{ url_for('browse') }}" class="filter-bar">
+    <div class="filter-grid">
+      <div>
+        <label class="form-label" for="q">Item Name or Report ID</label>
+        <input type="text" id="q" name="q" class="form-control" value="{{ filters.q }}" placeholder="e.g., FI1001, Wallet, Library...">
+      </div>
+      <div>
+        <label class="form-label" for="type">Report Type</label>
+        <select id="type" name="type" class="form-control">
+          <option value="">All Types</option>
+          <option value="LOST" {% if filters.type == 'LOST' %}selected{% endif %}>Lost</option>
+          <option value="FOUND" {% if filters.type == 'FOUND' %}selected{% endif %}>Found</option>
+        </select>
+      </div>
+      <div>
+        <label class="form-label" for="category">Category</label>
+        <select id="category" name="category" class="form-control">
+          <option value="">All Categories</option>
+          {% for cat in categories %}
+            <option value="{{ cat.category_name }}" {% if filters.category == cat.category_name %}selected{% endif %}>
+              {{ cat.category_name }}
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label class="form-label" for="location">Location</label>
+        <select id="location" name="location" class="form-control">
+          <option value="">All Locations</option>
+          {% for loc in locations %}
+            <option value="{{ loc }}" {% if filters.location == loc %}selected{% endif %}>{{ loc }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label class="form-label" for="status">Status</label>
+        <select id="status" name="status" class="form-control">
+          <option value="">All Statuses</option>
+          <option value="ACTIVE" {% if filters.status == 'ACTIVE' %}selected{% endif %}>Active</option>
+          <option value="CLAIMED" {% if filters.status == 'CLAIMED' %}selected{% endif %}>Claimed</option>
+          <option value="RETURNED" {% if filters.status == 'RETURNED' %}selected{% endif %}>Returned</option>
+        </select>
+      </div>
+      <div class="flex gap-2">
+        <button type="submit" class="btn btn-primary">{{ icon('search', 'icon-sm') }} Filter</button>
+        <a href="{{ url_for('browse') }}" class="btn btn-outline">Reset</a>
+      </div>
+    </div>
+  </form>
+
+  <div class="algo-banner">
+    <span style="margin-top:2px;">{{ icon('hash' if results.search_method == 'hash_table' else 'cpu') }}</span>
+    <div>
+      <strong>{{ results.search_meta.label }}</strong> &mdash; {{ results.search_meta.message }}
+      {% if results.search_method == 'hash_table' %}
+        <div class="algo-banner-meta">
+          <span class="badge badge-active badge-mono">key={{ results.search_meta.key }}</span>
+          <span class="badge badge-active badge-mono">h(key)={{ results.search_meta.hash_index }}</span>
+          {% if results.search_meta.final_index is not none %}
+            <span class="badge badge-found badge-mono">slot={{ results.search_meta.final_index }}</span>
+          {% endif %}
+          <span class="badge badge-pending badge-mono">probes={{ results.search_meta.probes }}</span>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+  {% if results['items'] %}
+    <div class="items-grid">
+      {% for item in results['items'] %}
+        {% include "_item_card.html" %}
+      {% endfor %}
+    </div>
+
+    {% if results.total_pages > 1 %}
+      <nav class="pagination" aria-label="Pagination">
+        {% for p in range(1, results.total_pages + 1) %}
+          <a href="{{ url_for('browse', q=filters.q, category=filters.category, type=filters.type, location=filters.location, status=filters.status, page=p) }}"
+             class="page-link {% if p == results.page %}active{% endif %}">{{ p }}</a>
+        {% endfor %}
+      </nav>
+    {% endif %}
+  {% else %}
+    <div class="card empty-state">
+      <div class="empty-icon">{{ icon('search', 'icon-lg') }}</div>
+      <h3>No matching items found</h3>
+      <p>Try adjusting your search keywords, Report ID, or category filters.</p>
+      <a href="{{ url_for('browse') }}" class="btn btn-outline btn-sm">Clear All Filters</a>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

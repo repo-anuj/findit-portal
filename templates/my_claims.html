@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block layout_mode %}app{% endblock %}
+{% block title %}My Claims – FindIt{% endblock %}
+{% block page_heading %}My Ownership Claims{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+  <h1 style="font-size:1.55rem;margin-bottom:2px;">Ownership Claim Tracker</h1>
+  <p class="text-muted text-sm mb-0">Follow verification progress and administrator remarks for items you have claimed.</p>
+</div>
+
+<div class="card">
+  {% if claims %}
+    <div class="table-responsive">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Item &amp; Report ID</th>
+            <th>Submitted</th>
+            <th>Proof Provided</th>
+            <th>Claim Status</th>
+            <th>Admin Remarks</th>
+            <th>Item Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for c in claims %}
+            <tr>
+              <td>
+                <a href="{{ url_for('item_details', report_id=c.report_id) }}" style="font-weight:700;">{{ c.item_name }}</a>
+                <div class="text-sm text-muted font-mono">{{ c.report_id }} &middot; {{ c.location }}</div>
+              </td>
+              <td class="text-sm">{{ c.created_at }}</td>
+              <td class="text-sm" style="max-width:280px;">{{ c.ownership_description }}</td>
+              <td><span class="badge badge-{{ c.status|lower }}">{{ c.status }}</span></td>
+              <td class="text-sm text-muted" style="max-width:240px;">{{ c.admin_remarks or 'Awaiting review' }}</td>
+              <td><span class="badge badge-{{ c.report_status|lower }}">{{ c.report_status }}</span></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <div class="empty-icon">{{ icon('inbox', 'icon-lg') }}</div>
+      <h3>No claims submitted yet</h3>
+      <p>Browse found items on campus and submit an ownership claim when you spot your belonging.</p>
+      <a href="{{ url_for('browse') }}" class="btn btn-primary btn-sm">Browse Items</a>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

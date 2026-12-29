@@ -1,0 +1,192 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}FindIt – Lost Something? Let's Find It.{% endblock %}
+
+{% block content %}
+<section class="hero">
+  <div class="container">
+    <div class="hero-grid">
+      <div>
+        <div class="hero-eyebrow">{{ icon('cpu', 'icon-sm') }} Powered by Custom Hashing &amp; Singly Linked List</div>
+        <h1>Lost Something?<br><span>Let's Find It.</span></h1>
+        <p>
+          FindIt is your campus smart lost &amp; found portal. Report misplaced belongings, turn in found items,
+          locate reports instantly by Report ID, and track ownership claims safely in one place.
+        </p>
+
+        <form action="{{ url_for('browse') }}" method="get" class="hero-search">
+          <input type="text" name="q" placeholder="Search by item name or Report ID (e.g., FI1001)..." aria-label="Search items">
+          <button type="submit" class="btn btn-primary">
+            {{ icon('search', 'icon-sm') }} Search
+          </button>
+        </form>
+
+        <div class="hero-cta">
+          <a href="{{ url_for('report_lost') }}" class="btn btn-danger btn-lg">
+            {{ icon('alert-circle', 'icon-sm') }} Report Lost Item
+          </a>
+          <a href="{{ url_for('report_found') }}" class="btn btn-success btn-lg">
+            {{ icon('check-circle', 'icon-sm') }} Report Found Item
+          </a>
+        </div>
+      </div>
+
+      <div class="hero-panel">
+        <div class="hero-panel-title">Live Data Structure Engine</div>
+        <div class="ds-preview-card">
+          <div class="ds-preview-head">
+            <span>Hash Table Lookup</span>
+            <span class="badge badge-active badge-mono">{{ ds_metrics.hash_table.occupied }}/{{ ds_metrics.hash_table.capacity }}</span>
+          </div>
+          <div class="ds-mono">h(key) = key % {{ ds_metrics.hash_table.capacity }} &middot; Linear Probing</div>
+          <div class="text-sm" style="color:#94a3b8;margin-top:4px;">
+            Avg probes: {{ ds_metrics.hash_table.average_probes }} &middot; Collisions resolved: {{ ds_metrics.hash_table.collisions }}
+          </div>
+        </div>
+        <div class="ds-preview-card">
+          <div class="ds-preview-head">
+            <span>Singly Linked List</span>
+            <span class="badge badge-found badge-mono">{{ ds_metrics.linked_list.count }} active nodes</span>
+          </div>
+          <div class="ds-mono">HEAD &rarr; [{{ ds_metrics.linked_list.head or 'NULL' }}] &rarr; &hellip; &rarr; NULL</div>
+          <div class="text-sm" style="color:#94a3b8;margin-top:4px;">
+            Manages live active reports synchronized with SQLite.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" style="padding:36px 0;">
+  <div class="container">
+    <div class="stats-grid mb-0">
+      <div class="stat-card">
+        <div>
+          <div class="stat-label">Total Reports</div>
+          <div class="stat-value">{{ stats.total }}</div>
+          <div class="stat-hint">Indexed in Hash Table</div>
+        </div>
+        <div class="stat-icon tone-blue">{{ icon('file-text', 'icon-lg') }}</div>
+      </div>
+      <div class="stat-card">
+        <div>
+          <div class="stat-label">Lost Items</div>
+          <div class="stat-value">{{ stats.lost }}</div>
+          <div class="stat-hint">Students searching</div>
+        </div>
+        <div class="stat-icon tone-rose">{{ icon('alert-circle', 'icon-lg') }}</div>
+      </div>
+      <div class="stat-card">
+        <div>
+          <div class="stat-label">Found Items</div>
+          <div class="stat-value">{{ stats.found }}</div>
+          <div class="stat-hint">Ready for claiming</div>
+        </div>
+        <div class="stat-icon tone-emerald">{{ icon('check-circle', 'icon-lg') }}</div>
+      </div>
+      <div class="stat-card">
+        <div>
+          <div class="stat-label">Returned Safely</div>
+          <div class="stat-value">{{ stats.returned }}</div>
+          <div class="stat-hint">Verified handovers</div>
+        </div>
+        <div class="stat-icon tone-violet">{{ icon('shield', 'icon-lg') }}</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section section-alt">
+  <div class="container">
+    <div class="section-header">
+      <div>
+        <h2>Recently Reported Items</h2>
+        <p>Active reports fetched by traversing the live Singly Linked List from HEAD to NULL.</p>
+      </div>
+      <a href="{{ url_for('browse') }}" class="btn btn-outline">
+        Browse All Items {{ icon('arrow-right', 'icon-sm') }}
+      </a>
+    </div>
+
+    {% if recent_items %}
+      <div class="items-grid">
+        {% for item in recent_items %}
+          {% include "_item_card.html" %}
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="card empty-state">
+        <div class="empty-icon">{{ icon('inbox', 'icon-lg') }}</div>
+        <h3>No active reports yet</h3>
+        <p>Be the first to report a lost or found item on campus.</p>
+      </div>
+    {% endif %}
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="section-header">
+      <div>
+        <h2>How FindIt Works</h2>
+        <p>A fast, verified workflow designed to stop fraudulent claims and reunite owners faster.</p>
+      </div>
+    </div>
+    <div class="steps-grid">
+      <div class="step-card">
+        <div class="step-num">01</div>
+        <h3>Report &amp; Index</h3>
+        <p class="text-muted text-sm mb-0">
+          Submit item details with optional photo. FindIt assigns a unique Report ID, inserts it into the Hash Table, and prepends a node to the active Linked List.
+        </p>
+      </div>
+      <div class="step-card">
+        <div class="step-num">02</div>
+        <h3>Smart Search</h3>
+        <p class="text-muted text-sm mb-0">
+          Search by Report ID (e.g., <code>FI1001</code>) for Modulo Division + Linear Probing lookup, or filter by name, category, location, and status.
+        </p>
+      </div>
+      <div class="step-card">
+        <div class="step-num">03</div>
+        <h3>Submit Ownership Claim</h3>
+        <p class="text-muted text-sm mb-0">
+          Private identifying features stay hidden publicly. Claimants submit proof of ownership directly for administrator review.
+        </p>
+      </div>
+      <div class="step-card">
+        <div class="step-num">04</div>
+        <h3>Verify &amp; Return</h3>
+        <p class="text-muted text-sm mb-0">
+          Admins approve verified claims, notify both parties, mark the item as Returned, and remove it from the active Singly Linked List.
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section section-alt">
+  <div class="container">
+    <div class="section-header">
+      <div>
+        <h2>Browse by Category</h2>
+        <p>Jump straight into common campus lost &amp; found item categories.</p>
+      </div>
+    </div>
+    <div class="categories-grid">
+      {% for cat in categories %}
+        <a href="{{ url_for('browse', category=cat.category_name) }}" class="category-tile">
+          <span class="stat-icon tone-blue" style="width:38px;height:38px;border-radius:10px;">
+            {{ icon(cat.icon or 'package', 'icon-sm') }}
+          </span>
+          <div>
+            <div style="font-weight:700;font-size:0.88rem;">{{ cat.category_name }}</div>
+            <div class="category-count">{{ cat.count }} report(s)</div>
+          </div>
+        </a>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endblock %}

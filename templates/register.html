@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Create Account – FindIt{% endblock %}
+
+{% block content %}
+<div class="auth-page">
+  <div class="auth-card">
+    <div class="auth-header">
+      <div class="brand-mark" style="margin:0 auto 14px;width:48px;height:48px;border-radius:14px;">
+        {{ icon('users', 'icon-lg') }}
+      </div>
+      <h2>Create Student Account</h2>
+      <p class="text-muted text-sm mb-0">Join FindIt to report items and submit ownership claims.</p>
+    </div>
+
+    <form method="post" action="{{ url_for('register') }}" data-loading="Creating account...">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="form-group">
+        <label class="form-label" for="name">Full Name</label>
+        <input type="text" id="name" name="name" class="form-control" value="{{ form.get('name', '') }}" placeholder="e.g., Anuj Verma" minlength="2" maxlength="80" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="email">Campus Email</label>
+        <input type="email" id="email" name="email" class="form-control" value="{{ form.get('email', '') }}" placeholder="you@findit.edu" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="password">Password</label>
+        <input type="password" id="password" name="password" class="form-control" placeholder="Minimum 6 characters" minlength="6" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="confirm_password">Confirm Password</label>
+        <input type="password" id="confirm_password" name="confirm_password" class="form-control" placeholder="Re-enter password" minlength="6" required>
+      </div>
+      <button type="submit" class="btn btn-primary btn-full btn-lg">Register Account</button>
+    </form>
+
+    <p class="text-sm text-muted mt-3 mb-0" style="text-align:center;">
+      Already registered? <a href="{{ url_for('login') }}" style="font-weight:600;">Log in here</a>
+    </p>
+  </div>
+</div>
+{% endblock %}

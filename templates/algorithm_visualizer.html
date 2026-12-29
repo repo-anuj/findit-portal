@@ -1,0 +1,186 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block layout_mode %}app{% endblock %}
+{% block title %}Algorithm Visualizer – FindIt{% endblock %}
+{% block page_heading %}Data Structure Algorithm Visualizer{% endblock %}
+
+{% block content %}
+<div id="visualizerRoot" data-csrf="{{ csrf_token() }}">
+  <div class="viz-hero">
+    <div>
+      <h2>Interactive Algorithm Visualizer</h2>
+      <p id="vizModeBanner">
+        Interactive Sandbox Mode: uses the exact same Python HashTable and SinglyLinkedList classes without altering campus data.
+      </p>
+    </div>
+    <div class="mode-switch" role="group" aria-label="Visualizer mode">
+      <button type="button" class="mode-btn active" data-mode="demo">Sandbox Demo</button>
+      <button type="button" class="mode-btn" data-mode="live">Live SQLite Structures</button>
+    </div>
+  </div>
+
+  {# ==================== HASH TABLE SECTION ==================== #}
+  <div class="card mb-4">
+    <div class="card-header">
+      <div class="flex items-center gap-2">
+        {{ icon('hash') }}
+        <h3>1. Hash Table &mdash; Modulo Division &amp; Linear Probing</h3>
+      </div>
+      <span class="badge badge-active badge-mono">h(key, i) = (key % size + i) % size</span>
+    </div>
+
+    <div class="card-body">
+      <div class="viz-layout">
+        <div class="demo-only-control">
+          <div class="form-group">
+            <label class="form-label" for="htKeyInput">Numeric Key or Report ID</label>
+            <input type="text" id="htKeyInput" class="form-control font-mono" placeholder="e.g., 1234 or FI1234" value="1254">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="htLabelInput">Optional Label</label>
+            <input type="text" id="htLabelInput" class="form-control" placeholder="e.g., Blue Watch">
+          </div>
+          <div class="flex gap-2 flex-wrap mb-3">
+            <button type="button" id="htInsertBtn" class="btn btn-primary btn-sm" style="flex:1;">Insert</button>
+            <button type="button" id="htSearchBtn" class="btn btn-navy btn-sm" style="flex:1;">Search</button>
+            <button type="button" id="htDeleteBtn" class="btn btn-danger btn-sm" style="flex:1;">Delete</button>
+          </div>
+
+          <hr style="border:none;border-top:1px solid var(--border);margin:16px 0;">
+
+          <div class="form-group">
+            <label class="form-label" for="htSizeInput">Table Capacity (3 &ndash; 40)</label>
+            <div class="flex gap-2">
+              <input type="number" id="htSizeInput" class="form-control font-mono" min="3" max="40" value="10">
+              <button type="button" id="htResizeBtn" class="btn btn-outline btn-sm">Clear &amp; Resize</button>
+            </div>
+          </div>
+          <button type="button" id="htSeedBtn" class="btn btn-outline btn-sm btn-full">Reset with Collision Demo Keys</button>
+          <p class="form-hint mt-2">
+            Try inserting <code>1254</code> or <code>1034</code> with table size <code>10</code> to watch linear probing resolve collisions at index 4!
+          </p>
+        </div>
+
+        <div>
+          <div class="viz-metrics">
+            <div class="viz-metric"><div class="viz-metric-label">Capacity</div><div class="viz-metric-val" id="htCapacity">10</div></div>
+            <div class="viz-metric"><div class="viz-metric-label">Occupied</div><div class="viz-metric-val" id="htOccupied">0</div></div>
+            <div class="viz-metric"><div class="viz-metric-label">Tombstones</div><div class="viz-metric-val" id="htTombstones">0</div></div>
+            <div class="viz-metric"><div class="viz-metric-label">Load Factor</div><div class="viz-metric-val" id="htLoadFactor">0.00</div></div>
+            <div class="viz-metric"><div class="viz-metric-label">Collisions</div><div class="viz-metric-val" id="htCollisions">0</div></div>
+            <div class="viz-metric"><div class="viz-metric-label">Avg Probes</div><div class="viz-metric-val" id="htAvgProbes">0.00</div></div>
+          </div>
+
+          <div class="hash-slots-grid" id="hashSlotsGrid"></div>
+
+          <div class="legend-row">
+            <span class="legend-item"><span class="legend-swatch" style="background:#f8fafc;border-style:dashed;"></span> Empty Slot</span>
+            <span class="legend-item"><span class="legend-swatch" style="background:#eff6ff;border-color:#60a5fa;"></span> Home Slot</span>
+            <span class="legend-item"><span class="legend-swatch" style="background:#fffbeb;border-color:#f59e0b;"></span> Displaced (Linear Probed)</span>
+            <span class="legend-item"><span class="legend-swatch" style="background:#ffe4e6;border-color:#fda4af;"></span> Tombstone (Deleted)</span>
+          </div>
+
+          <div class="trace-box">
+            <div class="trace-title">
+              <span>Operation &amp; Probe Sequence Trace</span>
+              <span>h(key) = key % table_size</span>
+            </div>
+            <div id="htMessage" class="mb-2">Click Insert, Search, or Delete to trace linear probing step-by-step.</div>
+            <div id="htSteps"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {# ==================== SINGLY LINKED LIST SECTION ==================== #}
+  <div class="card">
+    <div class="card-header">
+      <div class="flex items-center gap-2">
+        {{ icon('link') }}
+        <h3>2. Singly Linked List &mdash; Active Reports Chain</h3>
+      </div>
+      <span class="badge badge-found badge-mono">Node(data, next)</span>
+    </div>
+
+    <div class="card-body">
+      <div class="viz-layout">
+        <div class="demo-only-control">
+          <div class="form-grid" style="grid-template-columns:1fr 1fr;gap:10px;">
+            <div class="form-group mb-0">
+              <label class="form-label" for="llIdInput">Report ID</label>
+              <input type="text" id="llIdInput" class="form-control font-mono" value="FI1004" placeholder="FI1004">
+            </div>
+            <div class="form-group mb-0">
+              <label class="form-label" for="llTypeInput">Type</label>
+              <select id="llTypeInput" class="form-control">
+                <option value="LOST">LOST</option>
+                <option value="FOUND">FOUND</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group mt-2">
+            <label class="form-label" for="llNameInput">Item Name</label>
+            <input type="text" id="llNameInput" class="form-control" value="Silver Watch" placeholder="Item description">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="llPosInput">Position (0-based)</label>
+            <input type="number" id="llPosInput" class="form-control font-mono" min="0" value="1">
+          </div>
+
+          <div class="form-label">Insertion Operations</div>
+          <div class="flex gap-2 flex-wrap mb-3">
+            <button type="button" id="llInsertBegBtn" class="btn btn-primary btn-sm" style="flex:1;">Beginning</button>
+            <button type="button" id="llInsertEndBtn" class="btn btn-primary btn-sm" style="flex:1;">End</button>
+            <button type="button" id="llInsertPosBtn" class="btn btn-navy btn-sm" style="flex:1;">At Pos</button>
+          </div>
+
+          <div class="form-label">Deletion Operations</div>
+          <div class="flex gap-2 flex-wrap mb-3">
+            <button type="button" id="llDelFirstBtn" class="btn btn-danger btn-sm" style="flex:1;">First</button>
+            <button type="button" id="llDelLastBtn" class="btn btn-danger btn-sm" style="flex:1;">Last</button>
+            <button type="button" id="llDelPosBtn" class="btn btn-amber btn-sm" style="flex:1;">At Pos</button>
+            <button type="button" id="llDelIdBtn" class="btn btn-outline btn-sm btn-full">Delete by Report ID</button>
+          </div>
+
+          <div class="form-label">Traverse &amp; Search</div>
+          <div class="flex gap-2 mb-3">
+            <input type="text" id="llSearchInput" class="form-control" placeholder="ID or name...">
+            <button type="button" id="llSearchBtn" class="btn btn-navy btn-sm">Search</button>
+          </div>
+
+          <div class="flex gap-2 flex-wrap">
+            <button type="button" id="llDisplayBtn" class="btn btn-outline btn-sm" style="flex:1;">Display</button>
+            <button type="button" id="llCountBtn" class="btn btn-outline btn-sm" style="flex:1;">Count</button>
+            <button type="button" id="llCreateEmptyBtn" class="btn btn-outline btn-sm" style="flex:1;">Create Empty</button>
+            <button type="button" id="llCreateSeedBtn" class="btn btn-outline btn-sm btn-full">Reset Sample Nodes</button>
+          </div>
+        </div>
+
+        <div>
+          <div class="viz-metrics">
+            <div class="viz-metric"><div class="viz-metric-label">Node Count</div><div class="viz-metric-val" id="llCount">0</div></div>
+            <div class="viz-metric"><div class="viz-metric-label">HEAD Pointer</div><div class="viz-metric-val" id="llHead">NULL</div></div>
+            <div class="viz-metric"><div class="viz-metric-label">Operations</div><div class="viz-metric-val" id="llOps">0</div></div>
+          </div>
+
+          <div class="ll-stage" id="llStage"></div>
+
+          <div class="trace-box">
+            <div class="trace-title">
+              <span>Linked List Operation Log</span>
+              <span id="llChainText" style="color:#93c5fd;">NULL</span>
+            </div>
+            <div id="llMessage" class="mb-1">Ready for linked list operations.</div>
+            <div id="llDetail" style="color:#94a3b8;font-size:0.78rem;"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/visualizer.js') }}"></script>
+{% endblock %}
